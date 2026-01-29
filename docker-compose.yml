@@ -1,0 +1,15 @@
+services:
+  deals-panel:
+    build: .
+    container_name: deals-panel
+    ports:
+      - "80:8000"
+    restart: unless-stopped
+    environment:
+      # Quando você for plugar a Amazon PA-API:
+      # AMAZON_ACCESS_KEY: "..."
+      # AMAZON_SECRET_KEY: "..."
+      # AMAZON_PARTNER_TAG: "suaTag-20"
+      # AMAZON_REGION: "us-east-1"
+      # AMAZON_HOST: "webservices.amazon.com.br"
+      - TZ=America/Fortaleza

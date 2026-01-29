@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Painel de Ofertas</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 24px; }
+    .card { border: 1px solid #ddd; border-radius: 10px; padding: 16px; max-width: 980px; }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; }
+    label { font-weight: 600; }
+    input, select { padding: 10px; border: 1px solid #ccc; border-radius: 8px; min-width: 220px; }
+    button { padding: 10px 14px; border: none; border-radius: 8px; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; margin-top: 14px; }
+    th, td { border-bottom: 1px solid #eee; padding: 10px; vertical-align: top; }
+    th { text-align: left; background: #fafafa; }
+    .muted { color: #666; font-size: 13px; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; border: 1px solid #ddd; font-size: 12px; }
+    .error { background: #ffecec; border: 1px solid #ffb3b3; padding: 10px; border-radius: 8px; margin-top: 10px; }
+    .actions { display: flex; gap: 8px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Painel de Ofertas</h2>
+    <p class="muted">Busca em ofertas e retorna até 50 resultados. Paginação 10 por página.</p>
+
+    {% if error %}
+      <div class="error">{{ error }}</div>
+    {% endif %}
+
+    <form action="/search" method="get">
+      <div class="row">
+        <div>
+          <label>Loja</label><br/>
+          <select name="store" required>
+            <option value="mercadolivre" {% if store == "mercadolivre" %}selected{% endif %}>Mercado Livre</option>
+            <option value="amazon" {% if store == "amazon" %}selected{% endif %}>Amazon (PA-API)</option>
+          </select>
+        </div>
+
+        <div>
+          <label>Segmento (opcional)</label><br/>
+          <input name="segment" placeholder="Ex: fralda, brinquedos, smartwatch" value="{{ segment or '' }}"/>
+        </div>
+
+        <div style="align-self:flex-end">
+          <button type="submit">Buscar</button>
+        </div>
+      </div>
+    </form>
+
+    {% if paged %}
+      <div style="margin-top:14px">
+        <span class="pill">Página {{ paged.page }} / {{ paged.total_pages }}</span>
+        <span class="pill">Total: {{ paged.total_results }}</span>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th style="width:44%">Produto</th>
+            <th style="width:20%">Preço</th>
+            <th style="width:14%">Desconto</th>
+            <th style="width:22%">Link</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in paged.items %}
+            <tr>
+              <td>
+                <strong>{{ p.title }}</strong><br/>
+                <span class="muted">{{ p.store }}</span>
+              </td>
+              <td>
+                {% if p.original_price and p.original_price > p.price %}
+                  <div><span class="muted">De: R$ {{ '%.2f'|format(p.original_price) }}</span></div>
+                {% endif %}
+                <div><strong>R$ {{ '%.2f'|format(p.price) }}</strong></div>
+              </td>
+              <td>
+                {% if p.discount_pct %}
+                  <strong>-{{ p.discount_pct }}%</strong>
+                {% else %}
+                  <span class="muted">—</span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="actions">
+                  <a href="{{ p.permalink }}" target="_blank" rel="noreferrer">Abrir</a>
+                  <button type="button" onclick="copyText('{{ p.permalink }}')">Copiar</button>
+                </div>
+                <div class="muted" style="word-break:break-all;margin-top:6px">{{ p.permalink }}</div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <div class="row" style="margin-top:12px">
+        {% if paged.page > 1 %}
+          <form action="/search" method="get">
+            <input type="hidden" name="store" value="{{ store }}" />
+            <input type="hidden" name="segment" value="{{ segment }}" />
+            <input type="hidden" name="page" value="{{ paged.page - 1 }}" />
+            <button type="submit">← Anterior</button>
+          </form>
+        {% endif %}
+
+        {% if paged.page < paged.total_pages %}
+          <form action="/search" method="get">
+            <input type="hidden" name="store" value="{{ store }}" />
+            <input type="hidden" name="segment" value="{{ segment }}" />
+            <input type="hidden" name="page" value="{{ paged.page + 1 }}" />
+            <button type="submit">Próxima →</button>
+          </form>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+
+  <script>
+    function copyText(text) {
+      navigator.clipboard.writeText(text);
+      alert("Link copiado!");
+    }
+  </script>
+</body>
+</html>
